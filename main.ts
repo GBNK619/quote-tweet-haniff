@@ -10,16 +10,28 @@
 // Outside the grader's container, MAKEFUN_BOT_DIR and MAKEFUN_OUTPUT_DIR stand in for /bot and /output:
 //   mkdir -p out && MAKEFUN_BOT_DIR=. MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { copyFileSync, mkdirSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const BOT_DIR = process.env.MAKEFUN_BOT_DIR ?? '/bot';
 const OUTPUT_DIR = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
 mkdirSync(OUTPUT_DIR, { recursive: true });
+const sourcePath = join(BOT_DIR, 'POST.json');
+const outputPath = join(OUTPUT_DIR, 'POST.json');
 try {
-  copyFileSync(join(BOT_DIR, 'POST.json'), join(OUTPUT_DIR, 'POST.json'));
+  copyFileSync(sourcePath, outputPath);
 } catch (err) {
   console.error(`POST.json could not be copied from ${BOT_DIR}: ${(err as Error).message}`);
   process.exit(1);
 }
+
+// Read-back validation: the copied file must be byte-identical to the source,
+// so a partial or corrupted copy can never pass as a valid entry.
+const sourceBytes = readFileSync(sourcePath);
+const outputBytes = readFileSync(outputPath);
+if (!sourceBytes.equals(outputBytes)) {
+  console.error('POST.json read-back failed: copied file differs from source');
+  process.exit(1);
+}
+console.log('POST.json copied and verified byte-identical');
