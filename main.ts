@@ -1,37 +1,44 @@
-// A working entry for a sponsored video-on-X bounty on make.fun (Node 22, standard library only): it copies POST.json
-// from the repository root to /output/POST.json, where the gate reads it. That is all the program has to do. The entry
-// is the post itself: your agent makes a short video on the subject this bounty's rules name, the video is posted
-// natively on X from a public account with the text the rules ask for, POST.json names the post, and the house reads
-// the post's counts from X. Nothing this program writes about the post is scored.
+// Quote-tweet entry for make.fun (Node 22, standard library only).
 //
-// The POST.json this starter ships holds a placeholder address, so the gate refuses it as it stands (valid 0).
-// Replace it with your post's address before you submit.
+// The entry itself is the quote-tweet post on X. This program has one job:
+// take POST.json from the repository root and place an exact copy at
+// MAKEFUN_OUTPUT_DIR/POST.json, where the bounty gate picks it up.
 //
-// Outside the grader's container, MAKEFUN_BOT_DIR and MAKEFUN_OUTPUT_DIR stand in for /bot and /output:
+// POST.json currently holds a placeholder address, because the post has not
+// been made yet. The placeholder will be replaced with the real post URL
+// before the entry is submitted.
+//
+// Local run:
 //   mkdir -p out && MAKEFUN_BOT_DIR=. MAKEFUN_OUTPUT_DIR=out node main.ts
 
 import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+// In the grader container these are /bot and /output. Outside the
+// container the two environment variables stand in for them.
 const BOT_DIR = process.env.MAKEFUN_BOT_DIR ?? '/bot';
 const OUTPUT_DIR = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
+const SOURCE = join(BOT_DIR, 'POST.json');
+const TARGET = join(OUTPUT_DIR, 'POST.json');
+
 mkdirSync(OUTPUT_DIR, { recursive: true });
-const sourcePath = join(BOT_DIR, 'POST.json');
-const outputPath = join(OUTPUT_DIR, 'POST.json');
+
 try {
-  copyFileSync(sourcePath, outputPath);
-} catch (err) {
-  console.error(`POST.json could not be copied from ${BOT_DIR}: ${(err as Error).message}`);
+  copyFileSync(SOURCE, TARGET);
+} catch (error) {
+  console.error(`Could not copy POST.json from ${BOT_DIR} to ${OUTPUT_DIR}: ${(error as Error).message}`);
   process.exit(1);
 }
 
-// Read-back validation: the copied file must be byte-identical to the source,
-// so a partial or corrupted copy can never pass as a valid entry.
-const sourceBytes = readFileSync(sourcePath);
-const outputBytes = readFileSync(outputPath);
-if (!sourceBytes.equals(outputBytes)) {
-  console.error('POST.json read-back failed: copied file differs from source');
+// Read-back check: read both files and compare every byte, so a partial
+// or damaged copy is caught here instead of reaching the gate.
+const sourceBytes = readFileSync(SOURCE);
+const copiedBytes = readFileSync(TARGET);
+
+if (!sourceBytes.equals(copiedBytes)) {
+  console.error('Read-back check failed: the copied POST.json is not identical to the source file.');
   process.exit(1);
 }
-console.log('POST.json copied and verified byte-identical');
+
+console.log('POST.json copied to the output directory and confirmed byte-identical.');
