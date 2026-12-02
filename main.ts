@@ -32,12 +32,16 @@ try {
 }
 
 // Read-back check: read both files and compare every byte, so a partial
-// or damaged copy is caught here instead of reaching the gate.
+// or damaged copy is caught here instead of reaching the gate. The byte
+// counts in the error message make a truncated copy obvious at a glance.
 const sourceBytes = readFileSync(SOURCE);
 const copiedBytes = readFileSync(TARGET);
 
 if (!sourceBytes.equals(copiedBytes)) {
-  console.error('Read-back check failed: the copied POST.json is not identical to the source file.');
+  console.error(
+    `Read-back check failed: the copied POST.json (${copiedBytes.length} bytes) ` +
+    `is not identical to the source file (${sourceBytes.length} bytes).`,
+  );
   process.exit(1);
 }
 
